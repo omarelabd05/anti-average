@@ -32,7 +32,7 @@ const prog=()=>({client:'',title:'',goal:'',weeks:'',freq:'',level:'',injury:'',
 let all=[prog()],cur=0,sure=false,dl=null;
 try{const d=JSON.parse(localStorage.getItem('aa'));if(d&&d.all.length){all=d.all;cur=d.cur||0}}catch(e){}
 all.forEach(p=>p.days.forEach(d=>d.s.forEach(s=>{if(grp(s)&&s.x.length){s.x=[{...ex(),k:s.k,s:s.o||'',v:s.v&&s.k==='emom'?s.v:'',t:s.k==='super'?s.v||'':'',m:s.x.map(x=>({n:x.n,r:x.r,l:x.l}))}];}delete s.k})));
-if(window.claude)claude.use('downloads').then(d=>dl=d);
+if(window.claude?.use)claude.use('downloads').then(d=>dl=d);
 const save=()=>{try{localStorage.setItem('aa',JSON.stringify({all,cur}))}catch(e){$('#msg').textContent='Could not save on this device'}};
 const inp=(p,v,ph,x='')=>`<input data-p="${p}" value="${esc(v)}" placeholder="${ph}" aria-label="${ph}" ${x}>`;
 const area=(p,v,ph)=>`<textarea data-p="${p}" placeholder="${ph}" aria-label="${ph}">${esc(v)}</textarea>`;
@@ -97,4 +97,32 @@ else if(a==='up'&&i)[d[i-1],d[i]]=[d[i],d[i-1]];else if(a==='rest')d[i].rest=!d[
 else if(a==='as')d[i].s.push(sec());else if(a==='rs')d[i].s.splice(j,1);else if(a==='ax')d[i].s[j].x.push(ex());else if(a==='rx')d[i].s[j].x.splice(k,1);else if(a==='am')d[i].s[j].x[k].m.push({n:'',r:'',l:''});else if(a==='rm')d[i].s[j].x[k].m.splice(m,1);
 save();draw()});
 draw();
-</script></body></html>
+</script><script>
+(()=>{
+const q=new URLSearchParams(location.search),main=document.querySelector('main');
+const FL=[['client','الاسم *'],['goal','هدفك *'],['freq','فاضي كام يوم في الأسبوع؟'],['focus','المهارة اللي عايز تركز عليها'],['numbers','أرقامك الحالية (Pull-ups, Dips, L-sit…)'],['injury','إصابات أو آلام']];
+if(q.has('client')){
+document.querySelector('.bar').remove();
+main.innerHTML=`<header><img src="${document.querySelector('header img').src}" alt="AV"><h1>ANTI AVERAGE</h1></header><div dir="rtl"><p>املا بياناتك بالإنجليزي أو الفرانكو، وبعدين ابعتها للكوتش.</p>${FL.map(([k,l])=>`<p><label>${l}<input id="f_${k}" dir="auto"></label></p>`).join('')}<button class="red" id="send">ابعت للكوتش على واتساب</button><p id="err" role="status"></p></div>`;
+document.getElementById('send').onclick=()=>{const d={};FL.forEach(([k])=>d[k]=document.getElementById('f_'+k).value.trim());
+if(!d.client||!d.goal){document.getElementById('err').textContent='اكتب اسمك وهدفك الأول';return}
+const c=btoa(unescape(encodeURIComponent(JSON.stringify(d)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'');
+location.href='https://wa.me/'+(q.get('wa')||'').replace(/\D/g,'')+'?text='+encodeURIComponent('بيانات '+d.client+'\n'+location.origin+location.pathname+'#c='+c)};
+return}
+const box=document.createElement('div');
+box.innerHTML='<h2>Client form</h2><div class="row"><input id="wa" inputmode="tel" placeholder="Your WhatsApp, e.g. 2010…" aria-label="Your WhatsApp number" style="flex:1"><button id="cl">Copy client link</button></div><input id="link" readonly aria-label="Client link"><div class="row"><input id="paste" placeholder="Paste the client\'s message here" aria-label="Client message" style="flex:1"><button id="im">Add client</button></div><p id="st" role="status"></p>';
+main.insertBefore(box,document.getElementById('ed'));
+const $=id=>document.getElementById(id),mk=()=>$('link').value=location.origin+location.pathname+'?client&wa='+$('wa').value.replace(/\D/g,'');
+try{$('wa').value=localStorage.getItem('aawa')||''}catch(e){}
+mk();$('wa').oninput=()=>{mk();try{localStorage.setItem('aawa',$('wa').value)}catch(e){}};
+$('cl').onclick=()=>{$('link').select();navigator.clipboard.writeText($('link').value).then(()=>$('st').textContent='Link copied',()=>$('st').textContent='Copy the link from the box')};
+function imp(t){const m=String(t).match(/#c=([\w-]+)/);if(!m)return false;
+try{const d=JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g,'+').replace(/_/g,'/'))))),p=prog();
+FL.forEach(([k])=>p[k]=String(d[k]||''));
+cur=all.push(p)-1;save();draw();$('st').textContent='Added '+p.client;return true}catch(e){return false}}
+$('im').onclick=()=>{if(imp($('paste').value))$('paste').value='';else $('st').textContent='No client data found. Paste the whole message.'};
+const h=()=>{if(imp(location.hash))history.replaceState(null,'',location.pathname)};
+addEventListener('hashchange',h);h();
+})();
+</script>
+</body></html>
