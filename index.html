@@ -64,8 +64,8 @@ const page=()=>{doc.addPage();paint();poly([[0,0],[9,0],[3,297],[0,297]],R);doc.
 const need=h=>{if(y+h>283)page()};
 const text=(t,s,c,x=16,w=180,b='normal')=>{if(!t)return;font(s,b);doc.splitTextToSize(String(t),w).forEach(l=>{need(s*.5);font(s,b);col(c);doc.text(l,x,y);y+=s*.5})};
 paint();poly([[0,190],[210,135],[210,175],[0,230]],R);doc.addImage(logo,'PNG',16,22,70,40);
-y=88;font(46,'bolditalic');col(ink);doc.text('ANTI',16,y);y+=18;col(R);doc.text('AVERAGE',16,y);y+=18;
-text((p.title||'Training program')+(fem?' for her':''),20,ink,16,178,'bold');y+=2;text(p.client,15,mut);
+y=88;font(46,'bolditalic');col(ink);doc.text('ANTI',16,y);y+=18;col(R);doc.text('AVERAGE',16,y);if(fem){const w=doc.getTextWidth('AVERAGE');col(ink);if(16+w+5+doc.getTextWidth('FOR HER')<200)doc.text('FOR HER',21+w,y);else doc.text('FOR HER',16,y+=18)}y+=18;
+text(p.title||'Training program',20,ink,16,178,'bold');y+=2;text(p.client,15,mut);
 page();F.forEach(([k,l])=>{if(p[k]){need(8);font(11,'bold');col(R);doc.text(l,16,y);text(p[k],11,ink,62,132);y+=2}});y+=4;
 if(p.about){need(20);text('Program description',14,R,16,180,'bolditalic');y+=1;text(p.about,11,ink);y+=7}
 if(p.warm){need(30);text('Warm-up before every training day',14,R,16,180,'bolditalic');y+=2;text(p.warm,11,ink);y+=7}
