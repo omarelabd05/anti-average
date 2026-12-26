@@ -20,7 +20,7 @@ label{font-size:13px;color:var(--mut);display:block}.g{display:grid;gap:8px;grid
 <div class="row"><select id="pick" aria-label="Saved programs" style="flex:1"></select></div>
 <div class="row"><button data-a="new">New program</button><button data-a="dup">Duplicate</button><button data-a="del">Delete</button></div>
 <div id="ed"><p>If this message stays, the app is not running. Open its web link in Safari or Chrome, not the file.</p></div></main>
-<div class="bar"><select id="theme" aria-label="PDF style" style="width:auto"><option value="d">Dark PDF</option><option value="l">Light PDF</option></select><input id="pw" placeholder="PDF password" aria-label="PDF password (optional)" autocomplete="off" style="width:140px"><button class="red" data-a="pdf">Export PDF</button><span id="msg" role="status" style="align-self:center;font-size:13px"></span></div>
+<div class="bar"><select id="theme" aria-label="PDF style" style="width:auto"><option value="d">Dark PDF</option><option value="l">Light PDF</option></select><select id="gender" data-p="g" aria-label="Program for" style="width:auto"><option value="m">Male</option><option value="f">Female</option></select><input id="pw" placeholder="PDF password" aria-label="PDF password (optional)" autocomplete="off" style="width:140px"><button class="red" data-a="pdf">Export PDF</button><span id="msg" role="status" style="align-self:center;font-size:13px"></span></div>
 <datalist id="names"></datalist>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script>
@@ -39,7 +39,7 @@ const area=(p,v,ph)=>`<textarea data-p="${p}" placeholder="${ph}" aria-label="${
 const btn=(a,t,i)=>`<button data-a="${a}" data-i="${i}">${t}</button>`;
 function list(){$('#pick').innerHTML=all.map((p,i)=>`<option value="${i}">${esc(p.client||'Unnamed client')}${p.title?', '+esc(p.title):''}</option>`).join('');$('#pick').value=cur;
 $('#names').innerHTML=[...new Set(all.flatMap(p=>p.days.flatMap(d=>d.s.flatMap(s=>s.x.flatMap(x=>[x.n,...(x.m||[]).map(m=>m.n)])))))].filter(Boolean).map(n=>`<option value="${esc(n)}">`).join('')}
-function draw(){const p=all[cur];list();
+function draw(){const p=all[cur];list();$('#gender').value=p.g||'m';
 let h='<h2>Client</h2><div class="g">'+F.map(([k,l])=>`<label class="${['numbers','stage','injury'].includes(k)?'full':''}">${l}${inp(k,p[k],l)}</label>`).join('')+`<label class="full">Program description${area('about',p.about,'Program description')}</label></div><h2>Training days</h2>`;
 p.days.forEach((d,i)=>{const q=`days.${i}`;h+=`<div class="day"><b>Day ${i+1}</b><div class="row">${inp(q+'.n',d.n,'Day title, e.g. Pull + core')}${btn('rest',d.rest?'Make training day':'Make rest day',i)}${btn('cd','Copy',i)}${btn('up','Move up',i)}${btn('rd','Remove',i)}</div>`;
 if(!d.rest){d.s.forEach((s,j)=>{const r=`${q}.s.${j}`;h+=`<div class="sec">${inp(r+'.n',s.n,'Section, e.g. Skills, Main pull')}`;
@@ -54,14 +54,16 @@ h+=`<div class="row">${btn('ax','Add exercise',`${i}.${j}`)}${btn('rs','Remove s
 $('#ed').innerHTML=h+`<button data-a="ad">Add day</button><h2>Coach notes</h2>${area('notes',p.notes,'Progression, deload, warm-up, nutrition…')}`}
 function pdf(){if(!window.jspdf){$('#msg').textContent='PDF tool did not load. Reopen the app.';return}
 const pw=$('#pw').value;if(/[^ -~]/.test(pw)){$('#msg').textContent='Use English letters or numbers in the password';return}
-const p=all[cur],D=$('#theme').value==='d',doc=new jspdf.jsPDF({unit:'mm',format:'a4',...(pw&&{encryption:{userPassword:pw,ownerPassword:crypto.getRandomValues(new Uint32Array(2)).join(''),userPermissions:['print']}})}),R=[224,54,48],bg=D?[20,15,17]:[255,255,255],ink=D?[246,241,242]:[23,18,20],mut=D?[170,156,161]:[110,98,102],band=D?[37,29,32]:[244,239,240];let y=0;
+const p=all[cur],D=$('#theme').value==='d',doc=new jspdf.jsPDF({unit:'mm',format:'a4',...(pw&&{encryption:{userPassword:pw,ownerPassword:crypto.getRandomValues(new Uint32Array(2)).join(''),userPermissions:['print']}})}),fem=p.g==='f',R=fem?[222,135,165]:[224,54,48],bg=D?[20,15,17]:[255,255,255],ink=D?[246,241,242]:[23,18,20],mut=D?[170,156,161]:[110,98,102],band=D?[37,29,32]:[244,239,240];let y=0;
 const fill=c=>doc.setFillColor(...c),col=c=>doc.setTextColor(...c),font=(s,b='normal')=>{doc.setFont('helvetica',b);doc.setFontSize(s)},poly=(a,c)=>{fill(c);doc.lines(a.slice(1).map((v,i)=>[v[0]-a[i][0],v[1]-a[i][1]]),...a[0],[1,1],'F',true)};
-const logo=$('header img').src;
+let logo=$('header img').src;
+if(fem){const im=$('header img'),cv=document.createElement('canvas');cv.width=im.naturalWidth;cv.height=im.naturalHeight;const q=cv.getContext('2d');q.drawImage(im,0,0);q.globalCompositeOperation='source-in';q.fillStyle='rgb('+R+')';q.fillRect(0,0,cv.width,cv.height);logo=cv.toDataURL('image/png')}
+const bow=(x,y,z)=>{if(!fem)return;fill(R);doc.setDrawColor(...R);for(const d of[-1,1]){doc.lines([[d*9*z,-7*z],[d*4*z,2*z,d*4*z,12*z,0,14*z],[-d*9*z,-7*z]],x,y,[1,1],'F',true);doc.lines([[d*2*z,5*z],[d*7*z,13*z],[-d*3*z,-2*z],[-d*1*z,4*z],[-d*5*z,-20*z]],x,y,[1,1],'F',true)}doc.circle(x,y,3*z,'F');doc.setDrawColor(...bg);doc.setLineWidth(.5*z);doc.circle(x,y,3*z,'S')};
 const paint=()=>{fill(bg);doc.rect(0,0,210,297,'F')};
-const page=()=>{doc.addPage();paint();poly([[0,0],[9,0],[3,297],[0,297]],R);doc.addImage(logo,'PNG',178,8,20,11.4);y=24};
+const page=()=>{doc.addPage();paint();poly([[0,0],[9,0],[3,297],[0,297]],R);doc.addImage(logo,'PNG',178,8,20,11.4);bow(168,12,.35);y=24};
 const need=h=>{if(y+h>283)page()};
 const text=(t,s,c,x=16,w=180,b='normal')=>{if(!t)return;font(s,b);doc.splitTextToSize(String(t),w).forEach(l=>{need(s*.5);font(s,b);col(c);doc.text(l,x,y);y+=s*.5})};
-paint();poly([[0,190],[210,135],[210,175],[0,230]],R);doc.addImage(logo,'PNG',16,22,70,40);
+paint();poly([[0,190],[210,135],[210,175],[0,230]],R);doc.addImage(logo,'PNG',16,22,70,40);bow(160,50,2);
 y=88;font(46,'bolditalic');col(ink);doc.text('ANTI',16,y);y+=18;col(R);doc.text('AVERAGE',16,y);y+=18;
 text(p.title||'Training program',20,ink,16,178,'bold');y+=2;text(p.client,15,mut);
 page();F.forEach(([k,l])=>{if(p[k]){need(8);font(11,'bold');col(R);doc.text(l,16,y);text(p[k],11,ink,62,132);y+=2}});y+=4;
