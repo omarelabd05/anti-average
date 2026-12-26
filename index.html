@@ -40,7 +40,7 @@ const btn=(a,t,i)=>`<button data-a="${a}" data-i="${i}">${t}</button>`;
 function list(){$('#pick').innerHTML=all.map((p,i)=>`<option value="${i}">${esc(p.client||'Unnamed client')}${p.title?', '+esc(p.title):''}</option>`).join('');$('#pick').value=cur;
 $('#names').innerHTML=[...new Set(all.flatMap(p=>p.days.flatMap(d=>d.s.flatMap(s=>s.x.flatMap(x=>[x.n,...(x.m||[]).map(m=>m.n)])))))].filter(Boolean).map(n=>`<option value="${esc(n)}">`).join('')}
 function draw(){const p=all[cur];list();$('#gender').value=p.g||'m';
-let h='<h2>Client</h2><div class="g">'+F.map(([k,l])=>`<label class="${['numbers','stage','injury'].includes(k)?'full':''}">${l}${inp(k,p[k],l)}</label>`).join('')+`<label class="full">Program description${area('about',p.about,'Program description')}</label></div><h2>Training days</h2>`;
+let h='<h2>Client</h2><div class="g">'+F.map(([k,l])=>`<label class="${['numbers','stage','injury'].includes(k)?'full':''}">${l}${inp(k,p[k],l)}</label>`).join('')+`<label class="full">Program description${area('about',p.about,'Program description')}</label></div><h2>Warm-up before every training day</h2>${area('warm',p.warm,'One per line, e.g. Scapular pull-ups 2×10')}<h2>Training days</h2>`;
 p.days.forEach((d,i)=>{const q=`days.${i}`;h+=`<div class="day"><b>Day ${i+1}</b><div class="row">${inp(q+'.n',d.n,'Day title, e.g. Pull + core')}${btn('rest',d.rest?'Make training day':'Make rest day',i)}${btn('cd','Copy',i)}${btn('up','Move up',i)}${btn('rd','Remove',i)}</div>`;
 if(!d.rest){d.s.forEach((s,j)=>{const r=`${q}.s.${j}`;h+=`<div class="sec">${inp(r+'.n',s.n,'Section, e.g. Skills, Main pull')}`;
 s.x.forEach((x,k)=>{const z=`${r}.x.${k}`,id=`${i}.${j}.${k}`,f=(key,l,v=x[key])=>`<label>${l}${inp(z+'.'+key,v,l)}</label>`;
@@ -68,6 +68,7 @@ y=88;font(46,'bolditalic');col(ink);doc.text('ANTI',16,y);y+=18;col(R);doc.text(
 text((p.title||'Training program')+(fem?' for her':''),20,ink,16,178,'bold');y+=2;text(p.client,15,mut);
 page();F.forEach(([k,l])=>{if(p[k]){need(8);font(11,'bold');col(R);doc.text(l,16,y);text(p[k],11,ink,62,132);y+=2}});y+=4;
 if(p.about){need(20);text('Program description',14,R,16,180,'bolditalic');y+=1;text(p.about,11,ink);y+=7}
+if(p.warm){need(30);text('Warm-up before every training day',14,R,16,180,'bolditalic');y+=2;text(p.warm,11,ink);y+=7}
 p.days.forEach((d,i)=>{need(d.rest?16:45);const h=d.rest?10:16;poly([[12,y],[198,y],[192,y+h],[12,y+h]],d.rest?band:R);
 col(d.rest?mut:[255,255,255]);font(d.rest?12:22,'bolditalic');const lab='DAY '+(i+1);doc.text(lab,16,y+h*.68);const x=20+doc.getTextWidth(lab);font(12,'bold');doc.text(doc.splitTextToSize(d.rest?'Rest':d.n||'Training',188-x)[0],x,y+h*.66);y+=h+6;
 if(d.rest)return;const sc=t=>/^\d+$/.test(t||'')?t+' s':t||'';
@@ -87,12 +88,13 @@ const name=(p.client||'client').replace(/[^\w-]+/g,'_')+'_program.pdf';
 const ar=/[\u0600-\u06FF]/.test(JSON.stringify(p));
 const ok=()=>$('#msg').textContent=ar?'Saved. Arabic letters will not show; use Franco':'PDF saved';
 if(dl)dl.save({filename:name,data:doc.output('blob')}).then(ok,()=>$('#msg').textContent='Not saved. Tap Export to retry');else{doc.save(name);ok()}}
-document.addEventListener('input',e=>{const k=e.target.dataset.p;if(!k)return;const a=k.split('.'),f=a.pop();a.reduce((o,i)=>o[i],all[cur])[f]=e.target.value;save()});
+document.addEventListener('input',e=>{const k=e.target.dataset.p;if(!k)return;const a=k.split('.'),f=a.pop();a.reduce((o,i)=>o[i],all[cur])[f]=e.target.value;if(k==='warm')try{localStorage.setItem('aawarm',e.target.value)}catch(x){}
+save()});
 document.addEventListener('change',e=>{if(/\.k$/.test(e.target.dataset.p||''))draw();else if(e.target.id==='pick'){cur=+e.target.value;$('#pw').value='';draw()}else if(e.target.dataset.p)list()});
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.a,[i,j,k,m]=(b.dataset.i||'').split('.').map(Number),d=all[cur].days;
 if(a==='pdf')return pdf();if(['new','dup','del'].includes(a))$('#pw').value='';
 if(['del','rd','rs','rx','rm'].includes(a)&&sure!==b){sure=b;const t=b.textContent;b.textContent='Tap again';b.classList.add('red');setTimeout(()=>{b.textContent=t;b.classList.remove('red');sure=false},2500);return}
-if(a==='new')cur=all.push(prog())-1;
+if(a==='new'){const p=prog();try{p.warm=localStorage.getItem('aawarm')||''}catch(x){}cur=all.push(p)-1}
 if(a==='dup'){const c=structuredClone(all[cur]);c.client+=' (copy)';cur=all.push(c)-1}
 if(a==='del'){all.splice(cur,1);if(!all.length)all=[prog()];cur=0}
 else if(a==='ad')d.push(day());else if(a==='rd')d.splice(i,1);else if(a==='cd')d.splice(i+1,0,structuredClone(d[i]));
@@ -122,7 +124,7 @@ $('cl').onclick=()=>{$('link').select();navigator.clipboard.writeText($('link').
 function imp(t){const m=String(t).match(/#c=([\w-]+)/);if(!m)return false;
 try{const d=JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g,'+').replace(/_/g,'/'))))),p=prog();
 FL.forEach(([k])=>p[k]=String(d[k]||''));
-cur=all.push(p)-1;save();draw();$('st').textContent='Added '+p.client;return true}catch(e){return false}}
+try{p.warm=localStorage.getItem('aawarm')||''}catch(x){}cur=all.push(p)-1;save();draw();$('st').textContent='Added '+p.client;return true}catch(e){return false}}
 $('im').onclick=()=>{if(imp($('paste').value))$('paste').value='';else $('st').textContent='No client data found. Paste the whole message.'};
 const h=()=>{if(imp(location.hash))history.replaceState(null,'',location.pathname)};
 addEventListener('hashchange',h);h();
